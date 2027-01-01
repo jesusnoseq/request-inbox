@@ -41,7 +41,7 @@ func SendCallbacks(c context.Context, inbox model.Inbox, request model.Request) 
 
 			isValid, err := validation.IsValidCallbackURL(cb.ToURL)
 			if !isValid {
-				slog.Error("Invalid callback URL", "error", err, "inbox_id", inbox.ID, "callback_index", k)
+				slog.Error("Invalid callback URL", "inbox_id", inbox.ID, "callback_index", k)
 				callbackResponse[k] = model.CallbackResponse{
 					Error: fmt.Sprintf("Invalid callback URL: %v", err),
 				}
@@ -49,14 +49,12 @@ func SendCallbacks(c context.Context, inbox model.Inbox, request model.Request) 
 			}
 
 			cbResp := SendCallback(inbox, k, cb, request)
+			// URL, method, error and body may carry secrets from request headers: do not log them.
 			slog.Info("callback response received",
 				"inbox_id", inbox.ID,
 				"callback_index", k,
-				"url", cbResp.URL,
-				"method", cbResp.Method,
 				"status_code", cbResp.Code,
-				"error", cbResp.Error,
-				"response_body", cbResp.Body)
+				"failed", cbResp.Error != "")
 			callbackResponse[k] = cbResp
 		}(k)
 	}
